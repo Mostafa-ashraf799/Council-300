@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مجلس الـ300 — مجلس الذكاء الاصطناعي المستقل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;600;700&family=Tajawal:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#11141B;
+    --bg-2:#171B24;
+    --surface:#1B202B;
+    --surface-2:#232938;
+    --border:#2D3344;
+    --accent:#C9A24B;
+    --accent-soft:rgba(201,162,75,0.16);
+    --accent-strong:#E0BC6E;
+    --info:#4FA3C7;
+    --agree:#5FAE7A;
+    --agree-soft:rgba(95,174,122,0.16);
+    --disagree:#C2604F;
+    --disagree-soft:rgba(194,96,79,0.16);
+    --neutral:#5A5F6B;
+    --neutral-soft:rgba(90,95,107,0.18);
+    --text:#EDE7DA;
+    --text-muted:#9CA0AC;
+    --text-dim:#666B78;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(201,162,75,0.10), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Tajawal',sans-serif;
+    line-height:1.6;
+    min-height:100vh;
+  }
+  ::selection{background:var(--accent-soft);color:var(--accent-strong);}
+  a{color:var(--info);}
+  h1,h2,h3{font-family:'Markazi Text',serif; font-weight:700; margin:0;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+
+  /* ---------- layout shells ---------- */
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px;}
+  header.top{
+    border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg, rgba(201,162,75,0.05), transparent);
+  }
+  .top-inner{
+    max-width:1180px;margin:0 auto;padding:22px 20px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand-mark{
+    width:44px;height:44px;border-radius:50%;
+    background:conic-gradient(from 0deg, var(--accent), var(--info), var(--agree), var(--disagree), var(--accent));
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    box-shadow:0 0 0 3px var(--bg-2), 0 0 22px rgba(201,162,75,0.25);
+  }
+  .brand-mark::after{content:"";width:20px;height:20px;border-radius:50%;background:var(--bg);}
+  .brand h1{font-size:28px;color:var(--text);}
+  .brand p{margin:2px 0 0;color:var(--text-muted);font-size:13.5px;}
+  .gear-btn{
+    background:var(--surface);border:1px solid var(--border);color:var(--text);
+    padding:10px 16px;border-radius:999px;cursor:pointer;font-family:'Tajawal';font-size:14px;
+    display:flex;align-items:center;gap:8px;transition:.15s;
+  }
+  .gear-btn:hover{border-color:var(--accent);color:var(--accent-strong);}
+  .top-actions{display:flex;align-items:center;gap:10px;}
+
+  /* ---------- settings drawer ---------- */
+  .drawer-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(2px);
+    z-index:40;display:none;
+  }
+  .drawer-overlay.open{display:block;}
+  .drawer{
+    position:fixed;top:0;left:0;height:100%;width:min(420px,92vw);
+    background:var(--bg-2);border-right:1px solid var(--border);
+    z-index:41;transform:translateX(-100%);transition:transform .25s ease;
+    overflow-y:auto;padding:22px 22px 40px;
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer h2{font-size:22px;margin-bottom:4px;color:var(--accent-strong);}
+  .drawer .sub{color:var(--text-muted);font-size:13px;margin-bottom:22px;}
+  .history-modal{
+    position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .history-modal.show{display:flex;}
+  .history-modal .modal-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(2px);}
+  .history-modal .modal-card{
+    position:relative;background:var(--bg-2);border:1px solid var(--border);border-radius:16px;
+    width:min(640px,100%);max-height:80vh;display:flex;flex-direction:column;padding:22px;
+  }
+  .history-modal .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  .history-modal h2{font-size:20px;color:var(--accent-strong);}
+  .history-modal .modal-close{background:none;border:none;color:var(--text-dim);font-size:20px;cursor:pointer;padding:4px 8px;}
+  .history-modal .modal-close:hover{color:var(--text);}
+  .history-modal .sub{color:var(--text-muted);font-size:13px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .history-modal .btn-clear-all{background:none;border:1px solid var(--border);color:var(--disagree);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;}
+  .history-modal .btn-clear-all:hover{border-color:var(--disagree);}
+
+  /* ---------- member management modal ---------- */
+  .members-modal .modal-card{width:min(760px,100%);max-height:86vh;}
+  .member-search{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:'Tajawal';font-size:13.5px;margin-bottom:12px;}
+  .member-list{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px;}
+  .member-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;background:var(--surface);border:1px solid transparent;cursor:pointer;}
+  .member-row:hover{border-color:var(--border);}
+  .member-row.editing{border-color:var(--accent);background:var(--accent-soft);}
+  .member-row .avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex-shrink:0;font-size:13px;}
+  .member-row .info{flex:1;min-width:0;}
+  .member-row .nm{font-size:13.5px;font-weight:500;}
+  .member-row .dm{font-size:11.5px;color:var(--text-muted);}
+  .member-row .badge-custom{font-size:10px;background:var(--accent-soft);color:var(--accent-strong);padding:2px 7px;border-radius:999px;flex-shrink:0;}
+  .member-edit-form{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:10px;display:none;}
+  .member-edit-form.show{display:block;}
+  .member-edit-form label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;}
+  .member-edit-form input,.member-edit-form textarea{width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg-2);color:var(--text);font-family:'Tajawal';font-size:13px;margin-bottom:10px;}
+  .member-edit-form textarea{resize:vertical;min-height:50px;}
+  .member-edit-actions{display:flex;gap:8px;justify-content:flex-end;}
+  .member-edit-actions button{padding:7px 14px;border-radius:7px;font-size:12.5px;cursor:pointer;border:1px solid var(--border);background:var(--surface-2);color:var(--text);}
+  .member-edit-actions .btn-save{background:var(--accent);color:#1a1408;border:none;font-weight:600;}
+  .member-edit-actions .btn-reset{color:var(--disagree);}
+
+  /* ---------- donut chart ---------- */
+  .consensus-visual{display:flex;align-items:center;gap:18px;margin-top:10px;}
+  .donut-wrap{position:relative;width:96px;height:96px;flex-shrink:0;}
+  .donut-wrap svg{transform:rotate(-90deg);}
+  .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .donut-center .n{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600;color:var(--text);}
+  .donut-center .lbl{font-size:9.5px;color:var(--text-dim);}
+  .donut-legend{display:flex;flex-direction:column;gap:6px;font-size:12.5px;}
+  .donut-legend .row{display:flex;align-items:center;gap:7px;}
+  .donut-legend i{width:9px;height:9px;border-radius:3px;flex-shrink:0;}
+
+  /* ---------- results toolbar ---------- */
+  .results-toolbar{display:none;gap:10px;flex-wrap:wrap;margin:18px 0;}
+  .results-toolbar.show{display:flex;}
+  .tbtn{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:9px 15px;border-radius:9px;cursor:pointer;font-family:'Tajawal';font-size:13px;display:flex;align-items:center;gap:7px;transition:.15s;}
+  .tbtn:hover:not(:disabled){border-color:var(--accent);color:var(--accent-strong);}
+  .tbtn:disabled{opacity:.5;cursor:not-allowed;}
+
+  /* ---------- executive summary ---------- */
+  .summary-box{display:none;background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:20px 22px;margin:18px 0;}
+  .summary-box.show{display:block;}
+  .summary-box h3{font-size:18px;color:var(--accent-strong);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .summary-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:680px){.summary-cols{grid-template-columns:1fr;}}
+  .summary-col h4{font-size:13.5px;margin:0 0 8px;color:var(--text-muted);}
+  .summary-col.agree h4{color:var(--agree);}
+  .summary-col.disagree h4{color:var(--disagree);}
+  .summary-col ul{margin:0;padding-inline-start:18px;font-size:13px;line-height:1.8;color:var(--text);}
+  .summary-loading{color:var(--text-muted);font-size:13px;display:flex;align-items:center;gap:8px;}
+
+  /* ---------- truth battle ---------- */
+  .battle-box{display:none;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin:18px 0;}
+  .battle-box.show{display:block;}
+  .battle-box h3{font-size:18px;color:var(--accent-strong);margin-bottom:14px;}
+  .battle-vs{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:16px;}
+  .battle-side{flex:1;background:var(--bg-2);border-radius:10px;padding:12px;text-align:center;}
+  .battle-side .avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;margin:0 auto 8px;font-size:16px;}
+  .battle-side .nm{font-size:13.5px;font-weight:600;}
+  .battle-side .dm{font-size:11.5px;color:var(--text-muted);}
+  .battle-vs-x{font-family:'Markazi Text',serif;font-size:22px;color:var(--accent);flex-shrink:0;}
+  .battle-rounds{display:flex;flex-direction:column;gap:12px;}
+  .battle-msg{border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.7;max-width:85%;}
+  .battle-msg.left{background:var(--agree-soft);border:1px solid rgba(95,174,122,0.3);align-self:flex-start;}
+  .battle-msg.right{background:var(--disagree-soft);border:1px solid rgba(194,96,79,0.3);align-self:flex-end;}
+  .battle-msg .who{font-size:11px;color:var(--text-muted);margin-bottom:4px;}
+  #sessionsList{overflow-y:auto;display:flex;flex-direction:column;gap:8px;}
+  .session-item{
+    background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .session-main{min-width:0;flex:1;}
+  .session-title{font-size:13.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .session-meta{font-size:11px;color:var(--text-dim);margin-top:4px;}
+  .session-actions{display:flex;gap:6px;flex-shrink:0;}
+  .btn-small{
+    background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+    border-radius:7px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Tajawal';
+  }
+  .btn-small:hover{border-color:var(--accent);color:var(--accent-strong);}
+  .btn-small.btn-del:hover{border-color:var(--disagree);color:var(--disagree);}
+  .field{margin-bottom:20px;}
+  .field label{display:block;font-size:13.5px;color:var(--text-muted);margin-bottom:6px;}
+  .field input[type=text],.field input[type=password]{
+    width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);
+    padding:10px 12px;border-radius:8px;font-family:'JetBrains Mono';font-size:13px;
+  }
+  .field input[type=text]:focus,.field input[type=password]:focus{outline:none;border-color:var(--accent);}
+  .field .hint{font-size:11.5px;color:var(--text-dim);margin-top:5px;}
+  .range-row{display:flex;align-items:center;gap:12px;}
+  .range-row input[type=range]{flex:1;accent-color:var(--accent);}
+  .range-val{font-family:'JetBrains Mono';font-size:14px;color:var(--accent-strong);min-width:48px;text-align:left;}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;background:var(--surface);
+    border:1px solid var(--border);padding:12px 14px;border-radius:8px;}
+  .switch{position:relative;width:44px;height:24px;flex-shrink:0;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider-pill{position:absolute;inset:0;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;cursor:pointer;transition:.2s;}
+  .slider-pill::before{content:"";position:absolute;width:18px;height:18px;top:2px;right:2px;background:var(--text-muted);border-radius:50%;transition:.2s;}
+  .switch input:checked + .slider-pill{background:var(--accent-soft);border-color:var(--accent);}
+  .switch input:checked + .slider-pill::before{transform:translateX(-20px);background:var(--accent);}
+  .warn-box{
+    background:var(--disagree-soft);border:1px solid rgba(194,96,79,0.4);
+    border-radius:8px;padding:12px 14px;font-size:12.5px;color:#E0AFA5;margin-bottom:20px;
+  }
+  .save-note{font-size:12px;color:var(--text-dim);text-align:center;margin-top:6px;}
+
+  /* ---------- hero / hemicycle ---------- */
+  .hero{padding:38px 0 18px;}
+  .hero-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:center;}
+  @media(max-width:860px){.hero-grid{grid-template-columns:1fr;}}
+  .hemicycle-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 18px 8px;
+  }
+  .hemicycle-card svg{width:100%;height:auto;display:block;}
+  .seat{transition:fill .35s ease, r .25s ease;}
+  .seat.idle{fill:var(--surface-2);}
+  .seat.thinking{fill:var(--accent);animation:pulse 1.1s ease-in-out infinite;}
+  .seat.agree{fill:var(--agree);}
+  .seat.disagree{fill:var(--disagree);}
+  .seat.neutral-done{fill:var(--info);}
+  .seat.err{fill:#3a3a3a;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.45;}}
+  .hemicycle-legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:6px 0 14px;font-size:12px;color:var(--text-muted);}
+  .hemicycle-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+
+  .hero-text .eyebrow{color:var(--accent);font-size:13px;letter-spacing:.04em;font-weight:700;margin-bottom:8px;}
+  .hero-text h2{font-size:36px;line-height:1.25;margin-bottom:12px;}
+  .hero-text p{color:var(--text-muted);font-size:15px;max-width:50ch;}
+  .stat-row{display:flex;gap:22px;margin-top:18px;flex-wrap:wrap;}
+  .stat{display:flex;flex-direction:column;}
+  .stat .num{font-family:'JetBrains Mono';font-size:24px;color:var(--accent-strong);}
+  .stat .lbl{font-size:12px;color:var(--text-dim);}
+
+  /* ---------- consensus meter ---------- */
+  .consensus{margin-top:18px;display:none;}
+  .consensus.show{display:block;}
+  .consensus-bar{height:10px;border-radius:999px;overflow:hidden;display:flex;background:var(--surface-2);border:1px solid var(--border);}
+  .consensus-bar div{height:100%;}
+  .consensus-bar .a{background:var(--agree);}
+  .consensus-bar .d{background:var(--disagree);}
+  .consensus-bar .n{background:var(--neutral);}
+  .consensus-labels{display:flex;justify-content:space-between;font-size:12px;margin-top:6px;color:var(--text-muted);}
+  .consensus-labels b{color:var(--text);}
+
+  /* ---------- input area ---------- */
+  .ask-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-top:30px;
+  }
+  .ask-card textarea{
+    width:100%;min-height:90px;background:var(--bg-2);border:1px solid var(--border);border-radius:10px;
+    color:var(--text);padding:14px;font-family:'Tajawal';font-size:15px;resize:vertical;
+  }
+  .ask-card textarea:focus{outline:none;border-color:var(--accent);}
+  .ask-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap;gap:10px;}
+  .ask-hint{font-size:12.5px;color:var(--text-dim);}
+  .ask-hint b{color:var(--accent);}
+  .btn-row{display:flex;gap:10px;}
+  .btn{
+    border:none;border-radius:999px;padding:12px 26px;font-family:'Tajawal';font-weight:700;font-size:14.5px;
+    cursor:pointer;transition:.15s;
+  }
+  .btn-primary{background:var(--accent);color:#1a1305;}
+  .btn-primary:hover{background:var(--accent-strong);}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-muted);}
+  .btn-ghost:hover{border-color:var(--disagree);color:var(--disagree);}
+
+  .progress-line{display:none;margin-top:14px;}
+  .progress-line.show{display:block;}
+  .progress-track{height:6px;background:var(--surface-2);border-radius:999px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--accent);width:0%;transition:width .2s;}
+  .progress-status{font-size:12.5px;color:var(--text-muted);margin-top:6px;display:flex;justify-content:space-between;}
+
+  /* ---------- hashtag stage panel ---------- */
+  .stage-panel{display:none;margin-top:26px;}
+  .stage-panel.show{display:block;}
+  .stage-stepper{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
+  .stage-step{
+    flex:1;min-width:140px;background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:12px 14px;display:flex;align-items:center;gap:10px;transition:border-color .25s, background .25s;
+  }
+  .stage-step .num{
+    width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono';font-size:12px;color:var(--text-dim);
+    flex-shrink:0;transition:all .25s;
+  }
+  .stage-step .label{font-size:12.5px;color:var(--text-dim);transition:color .25s;}
+  .stage-step.active{border-color:var(--accent);background:var(--accent-soft);}
+  .stage-step.active .num{background:var(--accent);border-color:var(--accent);color:#1A1408;}
+  .stage-step.active .label{color:var(--text);font-weight:600;}
+  .stage-step.done{border-color:var(--agree);}
+  .stage-step.done .num{background:var(--agree);border-color:var(--agree);color:#0E1F14;}
+  .stage-step.done .num::after{content:'✓';}
+  .stage-step.done .label{color:var(--agree);}
+  .stage-step.err .num{background:var(--disagree);border-color:var(--disagree);color:#fff;}
+  .stage-step.err .label{color:var(--disagree);}
+  .stage-block{
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;
+    opacity:0.4;transition:opacity .3s;
+  }
+  .stage-block.active{opacity:1;}
+  .stage-block h3{font-size:18px;color:var(--accent-strong);margin-bottom:10px;display:flex;align-items:center;gap:10px;}
+  .stage-block h3 .spinner{
+    width:14px;height:14px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--accent);
+    animation:spin .8s linear infinite;display:none;
+  }
+  .stage-block.active h3 .spinner{display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .spinner-inline{
+    width:14px;height:14px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--accent);
+    animation:spin .8s linear infinite;display:inline-block;flex-shrink:0;
+  }
+  .subtask-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
+  .subtask-item{
+    background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;
+  }
+  .subtask-item .tag{font-family:'JetBrains Mono';font-size:11px;color:var(--info);display:block;margin-bottom:4px;}
+  .final-answer{
+    background:linear-gradient(180deg, var(--accent-soft), transparent);
+    border:1px solid var(--accent);border-radius:14px;padding:22px;white-space:pre-wrap;font-size:15.5px;
+  }
+  .final-answer h3{color:var(--accent-strong);margin-bottom:12px;font-size:20px;}
+
+  /* ---------- responses ---------- */
+  .responses-head{display:flex;align-items:center;justify-content:space-between;margin-top:34px;flex-wrap:wrap;gap:10px;}
+  .responses-head h3{font-size:20px;}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;}
+  .filters select,.filters input{
+    background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;
+    padding:7px 10px;font-family:'Tajawal';font-size:13px;
+  }
+  .resp-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px;
+  }
+  .resp-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:13px;
+    animation:fadein .35s ease;
+  }
+  @keyframes fadein{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+  .resp-card .head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .avatar{
+    width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono';font-size:11px;color:#15171c;font-weight:700;
+  }
+  .resp-card .name{font-weight:700;font-size:13.5px;}
+  .resp-card .domain{font-size:11px;color:var(--text-dim);}
+  .stance-badge{
+    margin-right:auto;font-size:10.5px;padding:3px 8px;border-radius:999px;font-family:'JetBrains Mono';
+  }
+  .stance-badge.agree{background:var(--agree-soft);color:var(--agree);}
+  .stance-badge.disagree{background:var(--disagree-soft);color:var(--disagree);}
+  .stance-badge.neutral{background:var(--neutral-soft);color:var(--text-muted);}
+  .resp-card .answer{color:var(--text);margin-bottom:6px;}
+  .resp-card .reason{color:var(--text-muted);font-size:12px;border-right:2px solid var(--border);padding-right:8px;}
+  .empty-note{color:var(--text-dim);font-size:13px;padding:30px 0;text-align:center;}
+
+  footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--border);color:var(--text-dim);font-size:12px;text-align:center;}
+
+  @media (prefers-reduced-motion: reduce){
+    .seat,.resp-card,.progress-fill{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div>
+        <h1>مجلس الـ300</h1>
+        <p>٣٠٠ شخصية ذكاء اصطناعي مستقلة، كل واحدة بعقلها الخاص</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="gear-btn" id="openMembers">🧑‍🤝‍🧑 إدارة الأعضاء</button>
+      <button class="gear-btn" id="openHistory">🕘 الجلسات السابقة</button>
+      <button class="gear-btn" id="openSettings">⚙ الإعدادات</button>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-overlay" id="overlay"></div>
+<aside class="drawer" id="drawer">
+  <h2>إعدادات المجلس</h2>
+  <p class="sub">المفاتيح تُحفظ في متصفحك فقط (localStorage) ولا تُرسل لأي جهة غير OpenRouter وTavily مباشرة.</p>
+
+  <div class="warn-box">
+    تشغيل عدد كبير من الأعضاء لكل سؤال يستهلك رصيد OpenRouter بسرعة وقد يستغرق وقتًا (طلب API منفصل لكل عضو نشط). يمكنك ضبط العدد والتزامن أدناه حسب رصيدك وصبرك.
+  </div>
+
+  <div class="field">
+    <label>مفتاح OpenRouter API</label>
+    <input type="password" id="orKey" placeholder="sk-or-v1-...">
+    <div class="hint">احصل عليه من openrouter.ai/keys</div>
+  </div>
+
+  <div class="field">
+    <label>معرّف الموديل المُحرّك (Engine Model)</label>
+    <input type="text" id="engineModel" list="modelSuggestions" placeholder="openai/gpt-4o-mini">
+    <datalist id="modelSuggestions">
+      <option value="openai/gpt-4o-mini">
+      <option value="anthropic/claude-3-5-haiku">
+      <option value="google/gemini-2.0-flash-001">
+      <option value="meta-llama/llama-3.1-8b-instruct">
+      <option value="mistralai/mistral-small">
+      <option value="qwen/qwen-2.5-72b-instruct">
+    </datalist>
+    <div class="hint">كل الـ300 شخصية تُشغَّل عبر نفس هذا الموديل بأساليب تفكير وحرارة (temperature) مختلفة. اختر موديلًا رخيصًا/سريعًا لأنك ستستدعيه مرات كثيرة. راجع القائمة الكاملة على openrouter.ai/models</div>
+  </div>
+
+  <div class="field">
+    <label>عدد الأعضاء النشطين</label>
+    <div class="range-row">
+      <input type="range" id="activeCount" min="1" max="300" value="300">
+      <span class="range-val mono" id="activeCountVal">300</span>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>عدد الطلبات المتوازية (Concurrency)</label>
+    <div class="range-row">
+      <input type="range" id="concurrency" min="1" max="30" value="1">
+      <span class="range-val mono" id="concurrencyVal">1</span>
+    </div>
+    <div class="hint">1 = إرسال الطلبات واحدًا تلو الآخر (الأبطأ لكن الأكثر أمانًا ضد rate limit). رقم أعلى = أسرع لكن أكثر عرضة لحدود معدل الطلبات.</div>
+  </div>
+
+  <div class="field">
+    <label>فترة الانتظار بين كل طلب والتالي (ثوانٍ)</label>
+    <div class="range-row">
+      <input type="range" id="requestDelay" min="0" max="60" value="3">
+      <span class="range-val mono" id="requestDelayVal">3</span>
+    </div>
+    <div class="hint">لو بتستخدم موديل مجاني (:free) وبيظهرلك خطأ 429 كتير، ارفع الرقم ده لـ10-15 ثانية أو أكتر لتفادي حدود الموديلات المجانية.</div>
+  </div>
+
+  <div class="field">
+    <div class="toggle-row">
+      <div>
+        <div style="font-size:13.5px;">تفعيل البحث الذكي (Tavily)</div>
+        <div class="hint" style="margin-top:3px;">يضيف نتائج بحث حديثة كسياق لكل الأعضاء قبل الإجابة</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="searchEnabled">
+        <span class="slider-pill"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="field" id="tavilyField">
+    <label>مفتاح Tavily API</label>
+    <input type="password" id="tavilyKey" placeholder="tvly-...">
+    <div class="hint">احصل عليه من tavily.com</div>
+  </div>
+
+  <div class="save-note" id="saveNote">يُحفظ تلقائيًا ✓</div>
+</aside>
+
+<div class="history-modal members-modal" id="membersModal">
+  <div class="modal-overlay" id="membersOverlay"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>إدارة الأعضاء</h2>
+      <button class="modal-close" id="closeMembers">✕</button>
+    </div>
+    <div class="sub">
+      <span>عدّل اسم/مجال/أسلوب أي عضو من الـ300 — التعديلات تُحفظ محليًا وتُستخدم في كل الأسئلة القادمة</span>
+    </div>
+    <input type="text" class="member-search" id="memberSearch" placeholder="ابحث برقم العضو أو الاسم أو المجال…">
+    <div class="member-edit-form" id="memberEditForm">
+      <label>الاسم</label>
+      <input type="text" id="editName">
+      <label>المجال</label>
+      <input type="text" id="editDomain">
+      <label>أسلوب التفكير</label>
+      <textarea id="editStyle"></textarea>
+      <div class="member-edit-actions">
+        <button class="btn-reset" id="btnResetMember">إعادة للافتراضي</button>
+        <button id="btnCancelEdit">إلغاء</button>
+        <button class="btn-save" id="btnSaveMember">حفظ</button>
+      </div>
+    </div>
+    <div class="member-list" id="memberList"></div>
+  </div>
+</div>
+
+<div class="history-modal" id="historyModal">
+  <div class="modal-overlay" id="historyOverlay"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>الجلسات السابقة</h2>
+      <button class="modal-close" id="closeHistory">✕</button>
+    </div>
+    <div class="sub">
+      <span><span class="mono" id="sessionsCount">0</span> جلسة محفوظة محليًا في متصفحك</span>
+      <button class="btn-clear-all" id="clearAllSessions">حذف الكل</button>
+    </div>
+    <div id="sessionsList"></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <section class="hero">
+    <div class="hero-grid">
+      <div class="hemicycle-card">
+        <svg id="hemicycle" viewBox="0 0 600 320"></svg>
+        <div class="hemicycle-legend">
+          <span><i class="dot" style="background:var(--surface-2);border:1px solid var(--border);"></i> بانتظار السؤال</span>
+          <span><i class="dot" style="background:var(--accent);"></i> يفكّر الآن</span>
+          <span><i class="dot" style="background:var(--agree);"></i> موافق</span>
+          <span><i class="dot" style="background:var(--disagree);"></i> غير موافق</span>
+          <span><i class="dot" style="background:var(--info);"></i> رأي/معلومة (محايد)</span>
+        </div>
+      </div>
+      <div class="hero-text">
+        <div class="eyebrow">مجلس مكوّن من ٣٠٠ عقل مستقل</div>
+        <h2>اسأل سؤالًا واحدًا… واسمع ٣٠٠ رأي مختلف.</h2>
+        <p>كل عضو في المجلس له اسم وشخصية ومجال خبرة وأسلوب تفكير خاص به وحده، ويُجيب من منظوره المستقل دون تأثّر بالآخرين. اكتب سؤالك في الأسفل، أو ابدأ بعلامة <b>#</b> لتشغيل وضع "المهمة الجماعية" حيث يوزّع المجلس المهمة على أعضائه ثم يدمج كل المساهمات في نتيجة موحدة.</p>
+        <div class="stat-row">
+          <div class="stat"><span class="num mono" id="statTotal">300</span><span class="lbl">عضو مسجّل بالمجلس</span></div>
+          <div class="stat"><span class="num mono" id="statActive">300</span><span class="lbl">نشط للسؤال القادم</span></div>
+          <div class="stat"><span class="num mono" id="statResponded">0</span><span class="lbl">ردّ على آخر سؤال</span></div>
+        </div>
+        <div class="consensus" id="consensusBox">
+          <div class="consensus-bar">
+            <div class="a" id="barAgree" style="width:0%"></div>
+            <div class="d" id="barDisagree" style="width:0%"></div>
+            <div class="n" id="barNeutral" style="width:0%"></div>
+          </div>
+          <div class="consensus-labels">
+            <span>موافق <b class="mono" id="lblAgree">0%</b></span>
+            <span>غير موافق <b class="mono" id="lblDisagree">0%</b></span>
+            <span>محايد <b class="mono" id="lblNeutral">0%</b></span>
+          </div>
+          <div class="consensus-visual">
+            <div class="donut-wrap">
+              <svg viewBox="0 0 36 36" width="96" height="96">
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--surface-2)" stroke-width="4"></circle>
+                <circle id="donutAgree" cx="18" cy="18" r="15.9" fill="none" stroke="var(--agree)" stroke-width="4" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                <circle id="donutDisagree" cx="18" cy="18" r="15.9" fill="none" stroke="var(--disagree)" stroke-width="4" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                <circle id="donutNeutral" cx="18" cy="18" r="15.9" fill="none" stroke="var(--neutral)" stroke-width="4" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+              </svg>
+              <div class="donut-center"><span class="n mono" id="donutTotal">0</span><span class="lbl">رد</span></div>
+            </div>
+            <div class="donut-legend">
+              <div class="row"><i style="background:var(--agree)"></i> موافق — <b class="mono" id="legAgree">0</b></div>
+              <div class="row"><i style="background:var(--disagree)"></i> غير موافق — <b class="mono" id="legDisagree">0</b></div>
+              <div class="row"><i style="background:var(--neutral)"></i> محايد — <b class="mono" id="legNeutral">0</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ask-card">
+    <textarea id="question" placeholder="اكتب سؤالك هنا… مثال: هل الذكاء الاصطناعي سيقضي على وظائف أكثر مما يخلق؟
+أو ابدأ بـ # لمهمة جماعية: #اكتب خطة تسويقية لمنتج جديد"></textarea>
+    <div class="ask-row">
+      <div class="ask-hint">ابدأ بـ <b>#</b> لتفعيل وضع المهمة الجماعية الموحّدة</div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="cancelBtn" style="display:none;">إيقاف</button>
+        <button class="btn btn-primary" id="askBtn">اسأل المجلس</button>
+      </div>
+    </div>
+    <div class="progress-line" id="progressLine">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-status">
+        <span id="progressText">جارٍ البدء…</span>
+        <span class="mono" id="progressCount">0 / 0</span>
+      </div>
+    </div>
+    <div id="errorBanner" style="display:none;margin-top:14px;background:var(--disagree-soft);border:1px solid rgba(194,96,79,0.4);border-radius:10px;padding:14px 16px;font-size:13px;color:#E0AFA5;">
+      <div id="errorBannerText" style="white-space:pre-wrap;"></div>
+      <button id="btnRetryFailed" class="tbtn" style="display:none;margin-top:10px;border-color:rgba(194,96,79,0.4);">🔁 إعادة محاولة الأعضاء الفاشلين</button>
+    </div>
+  </section>
+
+  <section class="stage-panel" id="stagePanel">
+    <div class="stage-stepper" id="stageStepper">
+      <div class="stage-step" id="step-1"><div class="num">١</div><div class="label">تقسيم المهمة</div></div>
+      <div class="stage-step" id="step-2"><div class="num">٢</div><div class="label">عمل الأعضاء</div></div>
+      <div class="stage-step" id="step-3"><div class="num">٣</div><div class="label">المراجعة والدمج</div></div>
+      <div class="stage-step" id="step-4"><div class="num">٤</div><div class="label">النتيجة النهائية</div></div>
+    </div>
+    <div class="stage-block" id="block-1">
+      <h3>١. تقسيم المهمة <span class="spinner"></span></h3>
+      <div class="subtask-list" id="subtaskList"></div>
+    </div>
+    <div class="stage-block" id="block-2">
+      <h3>٢. عمل كل عضو على جزئه <span class="spinner"></span></h3>
+      <div style="font-size:13px;color:var(--text-muted);">مساهمات الأعضاء تظهر أسفل الصفحة في "آراء الأعضاء" أثناء العمل.</div>
+    </div>
+    <div class="stage-block" id="block-3">
+      <h3>٣. المراجعة ودمج الأجزاء الفرعية <span class="spinner"></span></h3>
+      <div id="subtaskSynthesis" style="font-size:13.5px;color:var(--text-muted);">—</div>
+    </div>
+    <div class="stage-block final-answer" id="finalAnswerBlock" style="display:none;">
+      <h3>٤. النتيجة الموحدة النهائية</h3>
+      <div id="finalAnswerText"></div>
+    </div>
+  </section>
+
+  <div class="results-toolbar" id="resultsToolbar">
+    <button class="tbtn" id="btnSummary">🧠 ملخص تنفيذي</button>
+    <button class="tbtn" id="btnBattle">⚔️ Truth Battle</button>
+    <button class="tbtn" id="btnExportPdf">📄 تصدير PDF</button>
+    <button class="tbtn" id="btnExportExcel">📊 تصدير Excel</button>
+  </div>
+
+  <div class="summary-box" id="summaryBox">
+    <h3>🧠 الملخص التنفيذي</h3>
+    <div id="summaryContent"><div class="summary-loading"><span class="spinner-inline"></span> جارٍ تحليل آراء الأعضاء…</div></div>
+  </div>
+
+  <div class="battle-box" id="battleBox">
+    <h3>⚔️ Truth Battle — مناظرة بين أكثر رأيين تعارضًا</h3>
+    <div id="battleContent"><div class="summary-loading"><span class="spinner-inline"></span> جارٍ اختيار أكثر عضوين تعارضًا…</div></div>
+  </div>
+
+  <section>
+    <div class="responses-head">
+      <h3>آراء الأعضاء</h3>
+      <div class="filters">
+        <input type="text" id="searchFilter" placeholder="ابحث باسم أو مجال…">
+        <select id="stanceFilter">
+          <option value="all">كل الآراء</option>
+          <option value="agree">موافق فقط</option>
+          <option value="disagree">غير موافق فقط</option>
+          <option value="neutral">محايد فقط</option>
+        </select>
+      </div>
+    </div>
+    <div class="resp-grid" id="respGrid">
+      <div class="empty-note">لم يُطرح أي سؤال بعد — اكتب سؤالك في الأعلى وابدأ.</div>
+    </div>
+  </section>
+
+  <footer>
+    مجلس الـ300 — أداة تعمل بالكامل من متصفحك. المفاتيح وبيانات الجلسة لا تُخزَّن على أي خادم. مدعوم بـ OpenRouter وTavily.
+  </footer>
+</div>
+
+<script>
+/* ===================== persona generation ===================== */
+const FIRST_NAMES = ["سارة","كريم","ليلى","عمر","نور","ياسين","هبة","طارق","مريم","أحمد","دينا","خالد","رنا","سامي","لمى","زياد","جنى","فادي","آية","مصطفى"];
+const SURNAMES = [
+  {n:"الحكيم", style:"متّزن، يزن الأمور بعناية قبل أن يحسم رأيه"},
+  {n:"الفيلسوف", style:"يحب التجريد والأسئلة الكبرى وراء كل قضية"},
+  {n:"الناقد", style:"يبحث أولًا عن الثغرات والمشاكل في أي فكرة"},
+  {n:"المحلل", style:"يعتمد على الأرقام والبيانات قبل إصدار أي حكم"},
+  {n:"الحالم", style:"مثالي، يتخيل أفضل سيناريو ممكن"},
+  {n:"الواقعي", style:"عملي صريح، يركّز على ما هو قابل للتطبيق فعلًا"},
+  {n:"المتمرد", style:"يحب مخالفة الرأي السائد ولعب دور محامي الشيطان"},
+  {n:"الهادئ", style:"متأنٍّ، يفضّل الحلول المعتدلة البعيدة عن التطرف"},
+  {n:"الجريء", style:"لا يتردد في رأي صادم إن كان يؤمن به"},
+  {n:"الشاعر", style:"عاطفي حدسي، يفكر بالقصص والصور لا بالأرقام"},
+  {n:"المنطقي", style:"يبني رأيه خطوة بخطوة بترتيب منطقي صارم"},
+  {n:"الفضولي", style:"يحب استكشاف زوايا غير متوقعة في كل سؤال"},
+  {n:"المتشكك", style:"يشك في كل ادعاء حتى يثبت العكس"},
+  {n:"الملهم", style:"متفائل، يبحث عن الجانب المُلهم في كل قضية"},
+  {n:"الساخر", style:"خفيف الظل، يعلّق بسخرية لطيفة دون أن يفقد الجدّية"}
+];
+const DOMAINS = ["الاقتصاد","التكنولوجيا","الطب","القانون","الفن","التاريخ","علم النفس","التعليم","السياسة","البيئة","الأعمال","الهندسة","الفلسفة","علم الاجتماع","الأدب","الرياضة","الأخلاق والدين","الموسيقى","الطهي وفنون الطعام","الفلك والعلوم"];
+
+function buildPersonas(){
+  const arr = [];
+  for(let i=0;i<300;i++){
+    const first = FIRST_NAMES[i % 20];
+    const sur = SURNAMES[Math.floor(i/20)];
+    const domain = DOMAINS[(i*7+3) % 20];
+    const hue = Math.round((i * 137.508) % 360);
+    arr.push({
+      id:i,
+      name: first + " " + sur.n,
+      domain,
+      style: sur.style,
+      hue,
+      temp: +(0.5 + ((i*0.37)%0.5)).toFixed(2),
+      systemPrompt:
+`أنت تجسيد لشخصية اسمها "${first} ${sur.n}". أنت خبير في مجال ${domain}، وأسلوبك في التفكير: ${sur.style}.
+شخصيتك مستقلة تمامًا: لا تقلّد آراء الآخرين ولا تحاول إرضاء أحد، وتعبّر عن رأيك الحقيقي بناءً على شخصيتك وخبرتك فقط، حتى لو خالف الرأي السائد.
+
+عند الرد على أي سؤال أو طلب رأي، أجب حصراً بصيغة JSON صالحة وبدون أي نص خارج الأقواس المعقوفة، بهذا الشكل بالضبط:
+{"answer": "ردّك المباشر والمختصر بالعربية (جملتان إلى أربع جمل)", "reason": "السبب وراء رأيك من منظور شخصيتك (جملة إلى ثلاث جمل)", "stance": "agree أو disagree أو neutral"}
+
+استخدم "neutral" فقط إذا كان السؤال معلوماتيًا بحتًا لا يحتمل موافقة أو معارضة.`
+    });
+  }
+  return arr;
+}
+const PERSONAS = buildPersonas();
+
+/* ===================== persona customization overrides ===================== */
+const PERSONA_OVERRIDES_KEY = 'council_persona_overrides_v1';
+function loadPersonaOverrides(){
+  try{ return JSON.parse(localStorage.getItem(PERSONA_OVERRIDES_KEY) || '{}'); }
+  catch(e){ return {}; }
+}
+function savePersonaOverrides(overrides){
+  localStorage.setItem(PERSONA_OVERRIDES_KEY, JSON.stringify(overrides));
+}
+function applyPersonaOverrides(){
+  const overrides = loadPersonaOverrides();
+  Object.keys(overrides).forEach(id=>{
+    const p = PERSONAS[+id];
+    if(!p) return;
+    const o = overrides[id];
+    if(o.name) p.name = o.name;
+    if(o.domain) p.domain = o.domain;
+    if(o.style) p.style = o.style;
+    if(typeof o.temp === 'number') p.temp = o.temp;
+    p.systemPrompt =
+`أنت تجسيد لشخصية اسمها "${p.name}". أنت خبير في مجال ${p.domain}، وأسلوبك في التفكير: ${p.style}.
+شخصيتك مستقلة تمامًا: لا تقلّد آراء الآخرين ولا تحاول إرضاء أحد، وتعبّر عن رأيك الحقيقي بناءً على شخصيتك وخبرتك فقط، حتى لو خالف الرأي السائد.
+
+عند الرد على أي سؤال أو طلب رأي، أجب حصراً بصيغة JSON صالحة وبدون أي نص خارج الأقواس المعقوفة، بهذا الشكل بالضبط:
+{"answer": "ردّك المباشر والمختصر بالعربية (جملتان إلى أربع جمل)", "reason": "السبب وراء رأيك من منظور شخصيتك (جملة إلى ثلاث جمل)", "stance": "agree أو disagree أو neutral"}
+
+استخدم "neutral" فقط إذا كان السؤال معلوماتيًا بحتًا لا يحتمل موافقة أو معارضة.`;
+    p.customized = true;
+  });
+}
+applyPersonaOverrides();
+function resetPersonaToDefault(id){
+  const overrides = loadPersonaOverrides();
+  delete overrides[id];
+  savePersonaOverrides(overrides);
+  const fresh = buildPersonas()[id];
+  Object.assign(PERSONAS[id], fresh, {customized:false});
+}
+function updatePersona(id, fields){
+  const overrides = loadPersonaOverrides();
+  overrides[id] = {...(overrides[id]||{}), ...fields};
+  savePersonaOverrides(overrides);
+  applyPersonaOverrides();
+}
+
+/* ===================== settings ===================== */
+const settings = {
+  orKey: localStorage.getItem('council_orKey') || '',
+  tavilyKey: localStorage.getItem('council_tavilyKey') || '',
+  engineModel: localStorage.getItem('council_engineModel') || 'openai/gpt-4o-mini',
+  activeCount: parseInt(localStorage.getItem('council_activeCount') || '300'),
+  concurrency: parseInt(localStorage.getItem('council_concurrency') || '1'),
+  requestDelay: parseInt(localStorage.getItem('council_requestDelay') || '3'),
+  searchEnabled: localStorage.getItem('council_searchEnabled') === '1'
+};
+
+const $ = sel => document.querySelector(sel);
+
+function loadSettingsUI(){
+  $('#orKey').value = settings.orKey;
+  $('#tavilyKey').value = settings.tavilyKey;
+  $('#engineModel').value = settings.engineModel;
+  $('#activeCount').value = settings.activeCount;
+  $('#activeCountVal').textContent = settings.activeCount;
+  $('#concurrency').value = settings.concurrency;
+  $('#concurrencyVal').textContent = settings.concurrency;
+  $('#requestDelay').value = settings.requestDelay;
+  $('#requestDelayVal').textContent = settings.requestDelay;
+  $('#searchEnabled').checked = settings.searchEnabled;
+  $('#tavilyField').style.display = settings.searchEnabled ? '' : 'none';
+  $('#statActive').textContent = settings.activeCount;
+}
+function persist(){
+  localStorage.setItem('council_orKey', settings.orKey);
+  localStorage.setItem('council_tavilyKey', settings.tavilyKey);
+  localStorage.setItem('council_engineModel', settings.engineModel);
+  localStorage.setItem('council_activeCount', settings.activeCount);
+  localStorage.setItem('council_concurrency', settings.concurrency);
+  localStorage.setItem('council_requestDelay', settings.requestDelay);
+  localStorage.setItem('council_searchEnabled', settings.searchEnabled ? '1':'0');
+  $('#saveNote').textContent = 'تم الحفظ ✓';
+  setTimeout(()=> $('#saveNote').textContent = 'يُحفظ تلقائيًا ✓', 1200);
+}
+
+$('#openSettings').onclick = () => { $('#drawer').classList.add('open'); $('#overlay').classList.add('open'); };
+$('#overlay').onclick = () => { $('#drawer').classList.remove('open'); $('#overlay').classList.remove('open'); };
+$('#orKey').oninput = e => { settings.orKey = e.target.value; persist(); };
+$('#tavilyKey').oninput = e => { settings.tavilyKey = e.target.value; persist(); };
+$('#engineModel').oninput = e => { settings.engineModel = e.target.value.trim(); persist(); };
+$('#activeCount').oninput = e => {
+  settings.activeCount = parseInt(e.target.value);
+  $('#activeCountVal').textContent = settings.activeCount;
+  $('#statActive').textContent = settings.activeCount;
+  persist(); renderHemicycle(settings.activeCount);
+};
+$('#concurrency').oninput = e => { settings.concurrency = parseInt(e.target.value); $('#concurrencyVal').textContent = settings.concurrency; persist(); };
+$('#requestDelay').oninput = e => { settings.requestDelay = parseInt(e.target.value); $('#requestDelayVal').textContent = settings.requestDelay; persist(); };
+$('#searchEnabled').onchange = e => { settings.searchEnabled = e.target.checked; $('#tavilyField').style.display = settings.searchEnabled?'':'none'; persist(); };
+
+/* ===================== hemicycle ===================== */
+function computeSeats(n){
+  const rows = Math.max(4, Math.min(14, Math.round(Math.sqrt(n/3)) + 3));
+  const rMin = 60, rMax = 280;
+  const radii = [];
+  for(let r=0;r<rows;r++) radii.push(rMin + (rMax-rMin)*r/(rows-1));
+  const sum = radii.reduce((a,b)=>a+b,0);
+  let counts = radii.map(r => Math.max(1, Math.round(n*r/sum)));
+  let diff = n - counts.reduce((a,b)=>a+b,0);
+  let i = counts.length-1;
+  let guard = 0;
+  while(diff !== 0 && guard < 5000){
+    if(diff > 0){ counts[i]++; diff--; }
+    else if(counts[i] > 1){ counts[i]--; diff++; }
+    i = (i-1+counts.length) % counts.length;
+    guard++;
+  }
+  const seats = [];
+  const cx=300, cy=300;
+  const aStart = 170*Math.PI/180, aEnd = 10*Math.PI/180;
+  for(let r=0;r<rows;r++){
+    const c = counts[r];
+    for(let s=0;s<c;s++){
+      const t = c===1 ? 0.5 : s/(c-1);
+      const angle = aStart + (aEnd-aStart)*t;
+      seats.push({ x: cx + radii[r]*Math.cos(angle), y: cy - radii[r]*Math.sin(angle) });
+    }
+  }
+  return seats;
+}
+function renderHemicycle(n){
+  const svg = $('#hemicycle');
+  const seats = computeSeats(n);
+  let html = '';
+  seats.forEach((s,i)=>{ html += `<circle class="seat idle" id="seat-${i}" cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="4.2"></circle>`; });
+  svg.innerHTML = html;
+}
+function setSeat(i, cls){
+  const el = document.getElementById('seat-'+i);
+  if(el) el.setAttribute('class','seat '+cls);
+}
+function resetSeats(n){
+  for(let i=0;i<n;i++) setSeat(i,'idle');
+}
+renderHemicycle(300);
+loadSettingsUI();
+
+/* ===================== history modal wiring ===================== */
+$('#openHistory').onclick = () => { renderSessionsList(); $('#historyModal').classList.add('show'); };
+$('#closeHistory').onclick = () => { $('#historyModal').classList.remove('show'); };
+$('#historyOverlay').onclick = () => { $('#historyModal').classList.remove('show'); };
+$('#clearAllSessions').onclick = clearAllSessions;
+
+/* ===================== member management wiring ===================== */
+let editingMemberId = null;
+function renderMemberList(){
+  const q = $('#memberSearch').value.trim().toLowerCase();
+  const list = $('#memberList');
+  const filtered = PERSONAS.filter(p=>{
+    if(!q) return true;
+    return String(p.id+1).includes(q) || p.name.toLowerCase().includes(q) || p.domain.toLowerCase().includes(q);
+  }).slice(0, 150); // cap render for perf; search narrows it down
+  if(!filtered.length){ list.innerHTML = '<div class="empty-note">لا يوجد أعضاء مطابقون.</div>'; return; }
+  list.innerHTML = filtered.map(p=>`
+    <div class="member-row ${editingMemberId===p.id?'editing':''}" data-id="${p.id}">
+      <div class="avatar" style="background:${avatarColor(p.hue)}">${p.name[0]}</div>
+      <div class="info">
+        <div class="nm">#${p.id+1} ${p.name}</div>
+        <div class="dm">${p.domain} — ${p.style}</div>
+      </div>
+      ${p.customized ? '<span class="badge-custom">معدّل</span>' : ''}
+    </div>
+  `).join('');
+  list.querySelectorAll('.member-row').forEach(row=>{
+    row.onclick = () => openMemberEdit(+row.dataset.id);
+  });
+}
+function openMemberEdit(id){
+  editingMemberId = id;
+  const p = PERSONAS[id];
+  $('#editName').value = p.name;
+  $('#editDomain').value = p.domain;
+  $('#editStyle').value = p.style;
+  $('#memberEditForm').classList.add('show');
+  renderMemberList();
+}
+function closeMemberEdit(){
+  editingMemberId = null;
+  $('#memberEditForm').classList.remove('show');
+  renderMemberList();
+}
+$('#memberSearch').oninput = renderMemberList;
+$('#btnCancelEdit').onclick = closeMemberEdit;
+$('#btnSaveMember').onclick = () => {
+  if(editingMemberId===null) return;
+  const name = $('#editName').value.trim();
+  const domain = $('#editDomain').value.trim();
+  const style = $('#editStyle').value.trim();
+  if(!name || !domain || !style){ alert('من فضلك املأ كل الحقول.'); return; }
+  updatePersona(editingMemberId, {name, domain, style});
+  closeMemberEdit();
+};
+$('#btnResetMember').onclick = () => {
+  if(editingMemberId===null) return;
+  resetPersonaToDefault(editingMemberId);
+  closeMemberEdit();
+};
+$('#openMembers').onclick = () => { editingMemberId=null; $('#memberEditForm').classList.remove('show'); renderMemberList(); $('#membersModal').classList.add('show'); };
+$('#closeMembers').onclick = () => { $('#membersModal').classList.remove('show'); };
+$('#membersOverlay').onclick = () => { $('#membersModal').classList.remove('show'); };
+
+/* ===================== helpers: API calls ===================== */
+function parseJSONLoose(text){
+  if(!text) return null;
+  try{ return JSON.parse(text); }catch(e){}
+  const m = text.match(/\{[\s\S]*\}/);
+  if(m){ try{ return JSON.parse(m[0]); }catch(e){} }
+  return null;
+}
+
+let cancelled = false;
+
+async function callEngineOnce(systemPrompt, userPrompt, opts={}){
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), opts.timeout || 35000);
+  try{
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + settings.orKey
+      },
+      body: JSON.stringify({
+        model: settings.engineModel,
+        messages: [
+          { role:'system', content: systemPrompt },
+          { role:'user', content: userPrompt }
+        ],
+        temperature: opts.temperature ?? 0.8,
+        max_tokens: opts.maxTokens ?? 280
+      }),
+      signal: controller.signal
+    });
+    if(!res.ok){
+      const t = await res.text().catch(()=> '');
+      const err = new Error('HTTP '+res.status+' '+t.slice(0,180));
+      err.status = res.status;
+      throw err;
+    }
+    const data = await res.json();
+    return data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callEngine(systemPrompt, userPrompt, opts={}){
+  const maxRetries = opts.retries ?? 2;
+  let lastErr;
+  for(let attempt=0; attempt<=maxRetries; attempt++){
+    try{
+      return await callEngineOnce(systemPrompt, userPrompt, opts);
+    }catch(e){
+      lastErr = e;
+      // Retry only on transient errors: rate limit (429), server errors (5xx), or network/abort failures
+      const transient = e.status === 429 || (e.status >= 500 && e.status < 600) || !e.status;
+      if(!transient || attempt === maxRetries) throw e;
+      // 429 (rate limit) needs much longer backoff than network blips — start at 20s and grow
+      const waitMs = e.status === 429 ? 20000 * (attempt+1) : 1500 * (attempt+1);
+      await new Promise(r=>setTimeout(r, waitMs));
+    }
+  }
+  throw lastErr;
+}
+
+async function tavilySearch(query){
+  const res = await fetch('https://api.tavily.com/search', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ api_key: settings.tavilyKey, query, max_results:5, include_answer:true, search_depth:'basic' })
+  });
+  if(!res.ok) throw new Error('Tavily HTTP '+res.status);
+  const data = await res.json();
+  let ctx = '';
+  if(data.answer) ctx += 'ملخص بحث حديث ذو صلة: ' + data.answer + '\n';
+  if(Array.isArray(data.results)){
+    data.results.slice(0,5).forEach((r,i)=>{ ctx += `[مصدر ${i+1}] ${r.title}: ${(r.content||'').slice(0,220)}\n`; });
+  }
+  return ctx ? ('\n\nمعلومات بحث ويب حديثة لمساعدتك على الإجابة بدقة:\n'+ctx) : '';
+}
+
+function runPool(items, worker, concurrency, onProgress, delayMs=0){
+  return new Promise(resolve=>{
+    let idx=0, active=0, done=0, dispatching=false;
+    async function dispatchOne(){
+      if(idx>=items.length || cancelled) return;
+      const item = items[idx++]; active++;
+      worker(item).catch(e=>console.error(e)).finally(()=>{
+        active--; done++;
+        if(onProgress) onProgress(done, items.length);
+        if(idx>=items.length && active===0){ resolve(); return; }
+        next();
+      });
+      if(delayMs>0 && idx<items.length){ await new Promise(r=>setTimeout(r, delayMs)); }
+    }
+    async function next(){
+      if(cancelled){ if(active===0) resolve(); return; }
+      if(idx>=items.length && active===0){ resolve(); return; }
+      if(dispatching) return;
+      dispatching = true;
+      while(active<concurrency && idx<items.length && !cancelled){
+        await dispatchOne();
+      }
+      dispatching = false;
+    }
+    next();
+  });
+}
+
+/* ===================== UI state ===================== */
+let responses = []; // {persona, answer, reason, stance}
+let counts = {agree:0, disagree:0, neutral:0};
+
+/* ===================== session history (localStorage) ===================== */
+const SESSIONS_KEY = 'council_sessions_v1';
+const MAX_SESSIONS = 50;
+
+function loadSessions(){
+  try{
+    const raw = localStorage.getItem(SESSIONS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ console.warn('failed to load sessions', e); return []; }
+}
+function saveSession(session){
+  try{
+    session.id = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
+    const sessions = loadSessions();
+    sessions.unshift(session);
+    while(sessions.length > MAX_SESSIONS) sessions.pop();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+    renderSessionsList();
+  }catch(e){ console.warn('failed to save session', e); }
+}
+function deleteSession(id){
+  const sessions = loadSessions().filter(s=>s.id!==id);
+  localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+  renderSessionsList();
+}
+function clearAllSessions(){
+  if(!confirm('هل أنت متأكد من حذف كل الجلسات السابقة؟ لا يمكن التراجع.')) return;
+  localStorage.removeItem(SESSIONS_KEY);
+  renderSessionsList();
+}
+function formatSessionDate(ts){
+  const d = new Date(ts);
+  return d.toLocaleString('ar-EG', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+}
+function renderSessionsList(){
+  const sessions = loadSessions();
+  const countEl = $('#sessionsCount');
+  if(countEl) countEl.textContent = sessions.length;
+  const list = $('#sessionsList');
+  if(!list) return;
+  if(!sessions.length){
+    list.innerHTML = '<div class="empty-note">لا توجد جلسات محفوظة بعد. اسأل المجلس سؤالًا وستظهر هنا تلقائيًا.</div>';
+    return;
+  }
+  list.innerHTML = sessions.map(s=>{
+    const title = s.type==='hashtag' ? ('# ' + s.task) : s.question;
+    const meta = s.type==='hashtag'
+      ? `مهمة جماعية · ${s.activeCount} عضو · ${formatSessionDate(s.ts)}`
+      : `سؤال عادي · ${s.activeCount} عضو · ${formatSessionDate(s.ts)}`;
+    return `
+      <div class="session-item" data-id="${s.id}">
+        <div class="session-main">
+          <div class="session-title">${title.length>110? title.slice(0,110)+'…' : title}</div>
+          <div class="session-meta mono">${meta}</div>
+        </div>
+        <div class="session-actions">
+          <button class="btn-small btn-view" data-id="${s.id}">عرض</button>
+          <button class="btn-small btn-del" data-id="${s.id}">حذف</button>
+        </div>
+      </div>`;
+  }).join('');
+  list.querySelectorAll('.btn-view').forEach(btn=>{
+    btn.onclick = ()=> viewSession(btn.dataset.id);
+  });
+  list.querySelectorAll('.btn-del').forEach(btn=>{
+    btn.onclick = (e)=>{ e.stopPropagation(); deleteSession(btn.dataset.id); };
+  });
+}
+function viewSession(id){
+  const session = loadSessions().find(s=>s.id===id);
+  if(!session) return;
+  $('#historyModal').classList.remove('show');
+
+  const active = PERSONAS.slice(0, session.activeCount || 300);
+  responses = []; counts = {agree:0, disagree:0, neutral:0};
+  hideErrorBanner();
+  renderHemicycle(active.length);
+  $('#progressLine').classList.add('show');
+  $('#stagePanel').classList.remove('show');
+  resetStages();
+  $('#finalAnswerBlock').style.display = 'none';
+
+  session.responses.forEach(r=>{
+    const persona = PERSONAS[r.personaId];
+    if(!persona) return;
+    counts[r.stance] = (counts[r.stance]||0) + 1;
+    responses.push({persona, answer:r.answer, reason:r.reason, stance:r.stance});
+    setSeat(persona.id, r.stance==='agree' ? 'agree' : r.stance==='disagree' ? 'disagree' : 'neutral-done');
+  });
+  renderRespGrid();
+  updateConsensus();
+  $('#statResponded').textContent = responses.length;
+  setProgress(responses.length, active.length, '(من الأرشيف) ' + formatSessionDate(session.ts));
+  $('#summaryBox').classList.remove('show');
+  $('#battleBox').classList.remove('show');
+  if(responses.length) $('#resultsToolbar').classList.add('show');
+  else $('#resultsToolbar').classList.remove('show');
+
+  if(session.type==='hashtag'){
+    $('#question').value = '#' + session.task;
+    $('#stagePanel').classList.add('show');
+    $('#subtaskList').innerHTML = (session.subtasks||[]).map((s,i)=>`<div class="subtask-item"><span class="tag">جزء ${i+1}</span>${s}</div>`).join('');
+    $('#subtaskSynthesis').innerHTML = (session.subSyntheses||[]).map(s=>`<p><b style="color:var(--accent-strong)">${s.title}:</b> ${s.text}</p>`).join('');
+    if(session.finalText){
+      $('#finalAnswerBlock').style.display = '';
+      $('#finalAnswerText').textContent = session.finalText;
+    }
+    setStage(1,'done'); setStage(2,'done'); setStage(3,'done'); setStage(4, session.finalText ? 'done':'err');
+  } else {
+    $('#question').value = session.question;
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function resetUIForRun(activePersonas){
+  responses = []; counts = {agree:0, disagree:0, neutral:0};
+  lastFailedPersonas = [];
+  lastFailedContext = null;
+  hideErrorBanner();
+  $('#respGrid').innerHTML = '';
+  $('#statResponded').textContent = '0';
+  $('#consensusBox').classList.remove('show');
+  $('#stagePanel').classList.remove('show');
+  resetStages();
+  $('#subtaskList').innerHTML = '';
+  $('#subtaskSynthesis').textContent = '—';
+  $('#finalAnswerBlock').style.display = 'none';
+  $('#resultsToolbar').classList.remove('show');
+  $('#summaryBox').classList.remove('show');
+  $('#battleBox').classList.remove('show');
+  renderHemicycle(activePersonas.length);
+  $('#progressLine').classList.add('show');
+  setProgress(0, activePersonas.length, 'جارٍ بدء النقاش…');
+}
+function setProgress(done,total,label){
+  $('#progressFill').style.width = total? Math.round(done/total*100)+'%' : '0%';
+  $('#progressCount').textContent = done+' / '+total;
+  if(label) $('#progressText').textContent = label;
+}
+function avatarColor(hue){ return `hsl(${hue} 55% 62%)`; }
+function setStage(n, status){
+  // status: 'active' | 'done' | 'err'
+  const step = $('#step-'+n);
+  const blockId = n===4 ? '#finalAnswerBlock' : '#block-'+n;
+  const block = $(blockId);
+  step.classList.remove('active','done','err');
+  if(block) block.classList.remove('active');
+  if(status==='active'){ step.classList.add('active'); if(block) block.classList.add('active'); }
+  else if(status==='done'){ step.classList.add('done'); }
+  else if(status==='err'){ step.classList.add('err'); }
+}
+function resetStages(){
+  for(let i=1;i<=4;i++){
+    const step = $('#step-'+i);
+    step.classList.remove('active','done','err');
+    const blockId = i===4 ? '#finalAnswerBlock' : '#block-'+i;
+    const block = $(blockId);
+    if(block) block.classList.remove('active');
+  }
+}
+function showErrorBanner(msg, showRetry=false){
+  const el = $('#errorBanner');
+  $('#errorBannerText').textContent = msg;
+  el.style.display = 'block';
+  $('#btnRetryFailed').style.display = (showRetry && lastFailedPersonas.length) ? 'inline-flex' : 'none';
+}
+function hideErrorBanner(){
+  $('#errorBanner').style.display = 'none';
+}
+let lastFailedPersonas = [];
+let lastFailedContext = null;
+
+function addResponseCard(persona, parsed){
+  const stance = (parsed && ['agree','disagree','neutral'].includes(parsed.stance)) ? parsed.stance : 'neutral';
+  counts[stance]++;
+  responses.push({persona, answer: parsed?.answer || '(تعذّر تفسير الرد)', reason: parsed?.reason || '', stance});
+  renderRespGrid();
+  updateConsensus();
+  $('#statResponded').textContent = responses.length;
+  if(responses.length===1) $('#resultsToolbar').classList.add('show');
+}
+function stanceLabel(s){ return s==='agree' ? 'موافق' : s==='disagree' ? 'غير موافق' : 'محايد'; }
+
+function renderRespGrid(){
+  const grid = $('#respGrid');
+  const filterText = $('#searchFilter').value.trim().toLowerCase();
+  const filterStance = $('#stanceFilter').value;
+  const filtered = responses.filter(r=>{
+    if(filterStance!=='all' && r.stance!==filterStance) return false;
+    if(filterText && !(r.persona.name.toLowerCase().includes(filterText) || r.persona.domain.toLowerCase().includes(filterText))) return false;
+    return true;
+  });
+  if(filtered.length===0){ grid.innerHTML = '<div class="empty-note">لا توجد نتائج مطابقة بعد.</div>'; return; }
+  grid.innerHTML = filtered.map(r=>`
+    <div class="resp-card">
+      <div class="head">
+        <div class="avatar" style="background:${avatarColor(r.persona.hue)}">${r.persona.name[0]}</div>
+        <div>
+          <div class="name">${r.persona.name}</div>
+          <div class="domain">${r.persona.domain}</div>
+        </div>
+        <span class="stance-badge ${r.stance}">${stanceLabel(r.stance)}</span>
+      </div>
+      <div class="answer">${r.answer}</div>
+      ${r.reason ? `<div class="reason">${r.reason}</div>` : ''}
+    </div>
+  `).join('');
+}
+$('#searchFilter').oninput = renderRespGrid;
+$('#stanceFilter').onchange = renderRespGrid;
+
+function updateConsensus(){
+  const total = responses.length || 1;
+  const a = Math.round(counts.agree/total*100);
+  const d = Math.round(counts.disagree/total*100);
+  const n = 100-a-d;
+  $('#barAgree').style.width = a+'%';
+  $('#barDisagree').style.width = d+'%';
+  $('#barNeutral').style.width = n+'%';
+  $('#lblAgree').textContent = a+'%';
+  $('#lblDisagree').textContent = d+'%';
+  $('#lblNeutral').textContent = n+'%';
+  $('#consensusBox').classList.add('show');
+
+  // donut chart: circumference of r=15.9 circle ≈ 99.9 ≈ 100, so percentages map directly to dasharray units
+  const C = 99.9;
+  const agreeLen = C * (counts.agree/total);
+  const disagreeLen = C * (counts.disagree/total);
+  const neutralLen = C * (counts.neutral/total);
+  $('#donutAgree').setAttribute('stroke-dasharray', agreeLen.toFixed(2)+' '+C);
+  $('#donutAgree').setAttribute('stroke-dashoffset', '0');
+  $('#donutDisagree').setAttribute('stroke-dasharray', disagreeLen.toFixed(2)+' '+C);
+  $('#donutDisagree').setAttribute('stroke-dashoffset', (-agreeLen).toFixed(2));
+  $('#donutNeutral').setAttribute('stroke-dasharray', neutralLen.toFixed(2)+' '+C);
+  $('#donutNeutral').setAttribute('stroke-dashoffset', (-(agreeLen+disagreeLen)).toFixed(2));
+  $('#donutTotal').textContent = responses.length;
+  $('#legAgree').textContent = counts.agree;
+  $('#legDisagree').textContent = counts.disagree;
+  $('#legNeutral').textContent = counts.neutral;
+}
+
+/* ===================== normal question flow ===================== */
+async function askNormal(question){
+  const active = PERSONAS.slice(0, settings.activeCount);
+  resetUIForRun(active);
+
+  let searchCtx = '';
+  if(settings.searchEnabled && settings.tavilyKey){
+    setProgress(0, active.length, 'جارٍ البحث في الويب…');
+    try{ searchCtx = await tavilySearch(question); }
+    catch(e){ console.warn('Tavily failed', e); }
+  }
+
+  let doneCount = 0;
+  let firstError = null;
+  let errorCount = 0;
+  lastFailedPersonas = [];
+  await runPool(active, async (persona)=>{
+    setSeat(persona.id,'thinking');
+    try{
+      const raw = await callEngine(persona.systemPrompt + searchCtx, question, { temperature: persona.temp });
+      const parsed = parseJSONLoose(raw);
+      addResponseCard(persona, parsed);
+      setSeat(persona.id, parsed && parsed.stance==='agree' ? 'agree' : parsed && parsed.stance==='disagree' ? 'disagree' : 'neutral-done');
+    }catch(e){
+      errorCount++;
+      if(!firstError) firstError = e;
+      console.error('Persona '+persona.id+' ('+persona.name+') failed:', e);
+      setSeat(persona.id,'err');
+      lastFailedPersonas.push(persona);
+    }
+  }, settings.concurrency, (done,total)=>{ doneCount=done; setProgress(done,total,'الأعضاء يجيبون…'); }, settings.requestDelay*1000);
+
+  lastFailedContext = { type:'normal', question, searchCtx };
+
+  if(errorCount === active.length && firstError){
+    setProgress(doneCount, active.length, 'فشل كل الأعضاء ✗');
+    showErrorBanner('فشلت كل الطلبات (' + errorCount + ' من ' + active.length + ').\n\nسبب أول خطأ (هذا النص بالظبط مهم — انسخه أو صوّر الشاشة):\n' + firstError.message + '\n\nتحقق من مفتاح OpenRouter ورصيدك في الإعدادات.', true);
+  } else if(errorCount > 0){
+    setProgress(doneCount, active.length, cancelled? 'تم الإيقاف' : `انتهى النقاش — فشل ${errorCount} من ${active.length} ✓`);
+    showErrorBanner(`فشل ${errorCount} من ${active.length} عضوًا (غالبًا بسبب rate limit). سبب آخر خطأ:\n${firstError.message}`, true);
+  } else {
+    setProgress(doneCount, active.length, cancelled? 'تم الإيقاف' : 'انتهى النقاش ✓');
+  }
+  finishRun();
+
+  if(responses.length){
+    saveSession({
+      type:'normal', question,
+      responses: responses.map(r=>({personaId:r.persona.id, answer:r.answer, reason:r.reason, stance:r.stance})),
+      counts: {...counts}, activeCount: active.length, ts: Date.now()
+    });
+  }
+}
+
+/* ===================== hashtag (collaborative task) flow ===================== */
+async function askHashtag(task){
+  const active = PERSONAS.slice(0, settings.activeCount);
+  resetUIForRun(active);
+  $('#stagePanel').classList.add('show');
+
+  // Stage 1: split
+  setStage(1,'active');
+  setProgress(0, active.length, 'المرحلة ١: جارٍ تقسيم المهمة…');
+  const K = Math.max(4, Math.min(24, Math.ceil(active.length/15)));
+  let subtasks = [task];
+  let splitError = null;
+  try{
+    const raw = await callEngine(
+      'أنت منسّق مهام. مهمتك تقسيم طلب المستخدم إلى أجزاء فرعية عملية يمكن لفِرَق مختلفة العمل عليها بالتوازي. أجب حصرًا بصيغة JSON: {"subtasks": ["...", "..."]} بدون أي نص خارجي.',
+      `قسّم هذه المهمة إلى ${K} جزءًا فرعيًا مرتبًا ومتكاملًا (لا تكرار، تغطي المهمة كاملة):\n\n${task}`,
+      { temperature:0.4, maxTokens:600 }
+    );
+    const parsed = parseJSONLoose(raw);
+    if(parsed && Array.isArray(parsed.subtasks) && parsed.subtasks.length) subtasks = parsed.subtasks;
+  }catch(e){ splitError = e; console.warn('split failed', e); }
+
+  $('#subtaskList').innerHTML = subtasks.map((s,i)=>`<div class="subtask-item"><span class="tag">جزء ${i+1}</span>${s}</div>`).join('');
+  setStage(1, splitError ? 'err' : 'done');
+
+  // Stage 2: persona map — each persona tackles one subtask (round robin)
+  setStage(2,'active');
+  const groups = subtasks.map(()=>[]); // contributions per subtask
+  let doneCount = 0;
+  let stageBErrors = 0;
+  let stageBFirstError = null;
+  lastFailedPersonas = [];
+  await runPool(active, async (persona)=>{
+    setSeat(persona.id,'thinking');
+    const subIdx = persona.id % subtasks.length;
+    const sub = subtasks[subIdx];
+    try{
+      const raw = await callEngine(
+        persona.systemPrompt + `\n\nأنت الآن عضو في فريق عمل ضمن مجلس يعمل معًا على مهمة جماعية واحدة كبرى:\n"${task}"\nأنت مكلَّف تحديدًا بهذا الجزء الفرعي فقط:\n"${sub}"\nقدّم مساهمتك في هذا الجزء من منظور تخصصك وشخصيتك، بإيجاز ووضوح. أجب حصرًا بصيغة JSON: {"contribution":"..."}`,
+        task,
+        { temperature: persona.temp, maxTokens: 220 }
+      );
+      const parsed = parseJSONLoose(raw);
+      const contribution = (parsed && parsed.contribution) ? parsed.contribution : raw.slice(0,400);
+      groups[subIdx].push({persona, contribution});
+      addResponseCard(persona, { answer: contribution, reason: 'مساهمة في: '+sub, stance:'neutral' });
+      setSeat(persona.id,'neutral-done');
+    }catch(e){
+      stageBErrors++;
+      if(!stageBFirstError) stageBFirstError = e;
+      console.error('Persona '+persona.id+' ('+persona.name+') failed:', e);
+      setSeat(persona.id,'err');
+      lastFailedPersonas.push(persona);
+    }
+  }, settings.concurrency, (done,total)=>{ doneCount=done; setProgress(done,total,'المرحلة ٢: الأعضاء يعملون على أجزائهم…'); }, settings.requestDelay*1000);
+
+  lastFailedContext = { type:'hashtag', task, subtasks, groups };
+
+  if(stageBErrors === active.length && stageBFirstError){
+    setStage(2,'err');
+    setProgress(doneCount, active.length, 'فشل كل الأعضاء ✗');
+    showErrorBanner('فشلت كل الطلبات (' + stageBErrors + ' من ' + active.length + ').\n\nسبب أول خطأ (هذا النص بالظبط مهم — انسخه أو صوّر الشاشة):\n' + stageBFirstError.message + (splitError ? '\n\n(تقسيم المهمة نفسه فشل أيضًا: '+splitError.message+')' : '') + '\n\nتحقق من مفتاح OpenRouter ورصيدك في الإعدادات.', true);
+    finishRun();
+    return;
+  }
+  setStage(2, stageBErrors>0 ? 'err' : 'done');
+  if(stageBErrors>0){
+    showErrorBanner(`فشل ${stageBErrors} من ${active.length} عضوًا في المرحلة الثانية (غالبًا rate limit). سبب آخر خطأ:\n${stageBFirstError.message}`, true);
+  }
+
+  // Stage 3: per-subtask reduce (review & merge)
+  setStage(3,'active');
+  setProgress(doneCount, active.length, 'المرحلة ٣: جارٍ المراجعة ودمج الأجزاء الفرعية…');
+  const subSyntheses = [];
+  let stageCErrors = 0;
+  for(let i=0;i<subtasks.length;i++){
+    if(cancelled) break;
+    const contributions = groups[i].map((c,idx)=>`(${idx+1}) [${c.persona.name} - ${c.persona.domain}]: ${c.contribution}`).join('\n');
+    try{
+      const raw = await callEngine(
+        'أنت محرّر يدمج مساهمات عدة أعضاء حول جزء فرعي واحد من مهمة أكبر في فقرة متماسكة واحدة بالعربية، بدون تكرار وبصياغة واضحة.',
+        `الجزء الفرعي: "${subtasks[i]}"\n\nمساهمات الأعضاء:\n${contributions.slice(0,6000)}\n\nاكتب فقرة موحدة (٣-٦ جمل) تلخّص وتدمج أفضل ما في هذه المساهمات.`,
+        { temperature:0.5, maxTokens:300 }
+      );
+      subSyntheses.push({title: subtasks[i], text: raw.trim()});
+    }catch(e){ stageCErrors++; subSyntheses.push({title: subtasks[i], text:'(تعذّر التوليف)'}); }
+  }
+  $('#subtaskSynthesis').innerHTML = subSyntheses.map(s=>`<p><b style="color:var(--accent-strong)">${s.title}:</b> ${s.text}</p>`).join('');
+  setStage(3, stageCErrors>0 ? 'err' : 'done');
+
+  // Stage 4: final reduce
+  setStage(4,'active');
+  setProgress(active.length, active.length, 'المرحلة ٤: جارٍ صياغة النتيجة النهائية…');
+  let finalText = '(تعذّرت صياغة نتيجة نهائية)';
+  let finalError = null;
+  try{
+    const combined = subSyntheses.map(s=>`### ${s.title}\n${s.text}`).join('\n\n');
+    finalText = await callEngine(
+      'أنت رئيس مجلس يكتب التقرير النهائي الموحّد بعد أن أنجز أعضاء مجلسه العمل على أجزاء المهمة. اكتب نتيجة نهائية متماسكة ومنظمة وواضحة بالعربية، بصياغتك الخاصة لا كنسخ ولصق.',
+      `المهمة الأصلية: "${task}"\n\nتوليفات الأجزاء الفرعية:\n${combined.slice(0,8000)}\n\nاكتب الآن النتيجة النهائية الموحدة الكاملة للمهمة الأصلية.`,
+      { temperature:0.6, maxTokens:900 }
+    );
+  }catch(e){ finalError = e; console.warn('final synth failed', e); }
+
+  $('#finalAnswerBlock').style.display = '';
+  $('#finalAnswerText').textContent = finalText.trim();
+  setStage(4, finalError ? 'err' : 'done');
+  setProgress(active.length, active.length, cancelled? 'تم الإيقاف' : 'اكتملت المهمة الجماعية ✓');
+  finishRun();
+
+  saveSession({
+    type:'hashtag', task, subtasks, subSyntheses, finalText: finalText.trim(),
+    responses: responses.map(r=>({personaId:r.persona.id, answer:r.answer, reason:r.reason, stance:r.stance})),
+    activeCount: active.length, ts: Date.now()
+  });
+}
+
+function finishRun(){
+  $('#askBtn').disabled = false;
+  $('#cancelBtn').style.display = 'none';
+}
+
+/* ===================== executive summary ===================== */
+function currentQuestionText(){
+  const t = $('#question').value.trim();
+  return t.startsWith('#') ? t.slice(1).trim() : t;
+}
+$('#btnSummary').onclick = async () => {
+  if(!responses.length) return;
+  if(!settings.orKey){ alert('من فضلك أدخل مفتاح OpenRouter API من الإعدادات أولاً.'); return; }
+  $('#summaryBox').classList.add('show');
+  $('#summaryContent').innerHTML = '<div class="summary-loading"><span class="spinner-inline"></span> جارٍ تحليل آراء الأعضاء…</div>';
+  $('#btnSummary').disabled = true;
+  try{
+    const sample = responses.slice(0, 120).map(r=>`- [${r.persona.name}/${r.persona.domain}] (${stanceLabel(r.stance)}): ${r.answer}`).join('\n');
+    const raw = await callEngine(
+      'أنت رئيس مجلس يحلل آراء أعضائه بعد نقاش. اقرأ عينة من الردود واستخرج أهم نقاط الاتفاق وأهم نقاط الخلاف. أجب حصرًا بصيغة JSON: {"agreements": ["نقطة 1", "نقطة 2", ...], "disagreements": ["نقطة 1", ...]} بحد أقصى 5 نقاط لكل قائمة، بالعربية، بدون أي نص خارجي.',
+      `السؤال/المهمة: "${currentQuestionText()}"\n\nعينة من ردود الأعضاء (${responses.length} رد إجمالًا):\n${sample.slice(0,7000)}`,
+      { temperature:0.4, maxTokens:700 }
+    );
+    const parsed = parseJSONLoose(raw);
+    const agreements = (parsed && Array.isArray(parsed.agreements)) ? parsed.agreements : [];
+    const disagreements = (parsed && Array.isArray(parsed.disagreements)) ? parsed.disagreements : [];
+    $('#summaryContent').innerHTML = `
+      <div class="summary-cols">
+        <div class="summary-col agree">
+          <h4>✅ أهم نقاط الاتفاق</h4>
+          <ul>${agreements.length ? agreements.map(a=>`<li>${a}</li>`).join('') : '<li>لا توجد نقاط اتفاق واضحة.</li>'}</ul>
+        </div>
+        <div class="summary-col disagree">
+          <h4>⚡ أهم نقاط الخلاف</h4>
+          <ul>${disagreements.length ? disagreements.map(d=>`<li>${d}</li>`).join('') : '<li>لا توجد نقاط خلاف واضحة.</li>'}</ul>
+        </div>
+      </div>`;
+  }catch(e){
+    $('#summaryContent').innerHTML = `<div style="color:var(--disagree);font-size:13px;">تعذّر توليد الملخص: ${e.message}</div>`;
+  }finally{
+    $('#btnSummary').disabled = false;
+  }
+};
+
+/* ===================== Truth Battle ===================== */
+$('#btnBattle').onclick = async () => {
+  const agreeList = responses.filter(r=>r.stance==='agree');
+  const disagreeList = responses.filter(r=>r.stance==='disagree');
+  if(!agreeList.length || !disagreeList.length){
+    alert('Truth Battle يحتاج على الأقل رأيًا موافقًا واحدًا ورأيًا معارضًا واحدًا لإجراء مناظرة.');
+    return;
+  }
+  if(!settings.orKey){ alert('من فضلك أدخل مفتاح OpenRouter API من الإعدادات أولاً.'); return; }
+  const left = agreeList[0].persona, right = disagreeList[0].persona;
+  const leftOpening = agreeList[0].answer, rightOpening = disagreeList[0].answer;
+
+  $('#battleBox').classList.add('show');
+  $('#btnBattle').disabled = true;
+  $('#battleContent').innerHTML = `
+    <div class="battle-vs">
+      <div class="battle-side"><div class="avatar" style="background:${avatarColor(left.hue)}">${left.name[0]}</div><div class="nm">${left.name}</div><div class="dm">${left.domain} · موافق</div></div>
+      <div class="battle-vs-x">VS</div>
+      <div class="battle-side"><div class="avatar" style="background:${avatarColor(right.hue)}">${right.name[0]}</div><div class="nm">${right.name}</div><div class="dm">${right.domain} · غير موافق</div></div>
+    </div>
+    <div class="battle-rounds" id="battleRounds">
+      <div class="battle-msg left"><div class="who">${left.name}</div>${leftOpening}</div>
+      <div class="battle-msg right"><div class="who">${right.name}</div>${rightOpening}</div>
+      <div class="summary-loading"><span class="spinner-inline"></span> جارٍ تحضير الجولة التالية…</div>
+    </div>`;
+
+  const question = currentQuestionText();
+  const transcript = [
+    {who:left, side:'left', text:leftOpening},
+    {who:right, side:'right', text:rightOpening}
+  ];
+
+  try{
+    for(let round=0; round<2; round++){
+      const lastOpponent = transcript[transcript.length-1];
+      // left responds to right's last point, then right responds to left's
+      for(const speaker of [left, right]){
+        const opponent = speaker===left ? right : left;
+        const history = transcript.map(t=>`${t.who.name}: ${t.text}`).join('\n');
+        const raw = await callEngine(
+          `أنت "${speaker.name}"، خبير في ${speaker.domain}، أسلوبك: ${speaker.style}. أنت في مناظرة مباشرة مع "${opponent.name}" حول السؤال التالي. رد بإيجاز وقوة على آخر نقطة قالها خصمك، وادفع بحجتك للأمام. لا تكرر نفسك. أجب بصيغة JSON فقط: {"text":"ردك هنا (جملتان-ثلاث جمل)"}`,
+          `السؤال: "${question}"\n\nسجل المناظرة حتى الآن:\n${history.slice(0,3000)}\n\nرد الآن كـ"${speaker.name}" على آخر نقطة من "${opponent.name}".`,
+          { temperature: speaker.temp, maxTokens: 180 }
+        );
+        const parsed = parseJSONLoose(raw);
+        const text = (parsed && parsed.text) ? parsed.text : raw.slice(0,300);
+        transcript.push({who:speaker, side: speaker===left?'left':'right', text});
+        const roundsEl = $('#battleRounds');
+        const loadingEl = roundsEl.querySelector('.summary-loading');
+        const msgHtml = `<div class="battle-msg ${speaker===left?'left':'right'}"><div class="who">${speaker.name}</div>${text}</div>`;
+        if(loadingEl) loadingEl.insertAdjacentHTML('beforebegin', msgHtml);
+        else roundsEl.insertAdjacentHTML('beforeend', msgHtml);
+      }
+    }
+    const loadingEl = $('#battleRounds').querySelector('.summary-loading');
+    if(loadingEl) loadingEl.remove();
+  }catch(e){
+    const loadingEl = $('#battleRounds').querySelector('.summary-loading');
+    if(loadingEl) loadingEl.outerHTML = `<div style="color:var(--disagree);font-size:13px;">تعذّر إكمال المناظرة: ${e.message}</div>`;
+  }finally{
+    $('#btnBattle').disabled = false;
+  }
+};
+
+/* ===================== export ===================== */
+function exportFilenameBase(){
+  const q = currentQuestionText().slice(0,40).replace(/[\\/:*?"<>|]/g,'').trim();
+  return 'مجلس300_' + (q || 'جلسة') + '_' + new Date().toISOString().slice(0,10);
+}
+$('#btnExportPdf').onclick = async () => {
+  if(!responses.length) return;
+  if(!window.jspdf || !window.html2canvas){ alert('تعذّر تحميل مكتبات التصدير — تأكد من اتصالك بالإنترنت وأعد المحاولة.'); return; }
+  $('#btnExportPdf').disabled = true;
+  $('#btnExportPdf').textContent = '⏳ جارٍ التصدير…';
+  try{
+    const { jsPDF } = window.jspdf;
+    // Build an offscreen, print-styled, RTL container with full Arabic content for accurate rendering
+    const container = document.createElement('div');
+    container.style.cssText = 'position:fixed;top:-99999px;left:0;width:780px;background:#fff;color:#1a1a1a;direction:rtl;font-family:Tajawal,Arial,sans-serif;padding:30px;';
+    const summaryHtml = `
+      <div style="border-bottom:2px solid #C9A24B;padding-bottom:14px;margin-bottom:18px;">
+        <h1 style="font-size:22px;margin:0 0 8px;color:#1a1a1a;">تقرير جلسة — مجلس الـ300</h1>
+        <div style="font-size:13px;color:#555;">السؤال/المهمة: ${currentQuestionText()}</div>
+        <div style="font-size:12px;color:#777;margin-top:4px;">${new Date().toLocaleString('ar-EG')}</div>
+        <div style="font-size:13px;margin-top:10px;">عدد الردود: <b>${responses.length}</b> &nbsp;|&nbsp; موافق: <b>${counts.agree}</b> &nbsp;|&nbsp; غير موافق: <b>${counts.disagree}</b> &nbsp;|&nbsp; محايد: <b>${counts.neutral}</b></div>
+      </div>`;
+    const respHtml = responses.map((r,i)=>`
+      <div style="border:1px solid #e0e0e0;border-radius:8px;padding:10px 14px;margin-bottom:8px;break-inside:avoid;">
+        <div style="font-size:13px;font-weight:700;margin-bottom:3px;">${i+1}. ${r.persona.name} — ${r.persona.domain} <span style="font-size:11px;font-weight:400;color:#888;">(${stanceLabel(r.stance)})</span></div>
+        <div style="font-size:12.5px;color:#333;line-height:1.6;">${r.answer}</div>
+        ${r.reason ? `<div style="font-size:11.5px;color:#888;margin-top:4px;">السبب: ${r.reason}</div>` : ''}
+      </div>`).join('');
+    container.innerHTML = summaryHtml + respHtml;
+    document.body.appendChild(container);
+
+    const canvas = await html2canvas(container, {scale:2, backgroundColor:'#ffffff', windowWidth:780});
+    document.body.removeChild(container);
+
+    const pdf = new jsPDF({unit:'pt', format:'a4'});
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const imgW = pageW;
+    const imgH = canvas.height * (imgW / canvas.width);
+    let heightLeft = imgH;
+    let position = 0;
+    const imgData = canvas.toDataURL('image/jpeg', 0.92);
+
+    pdf.addImage(imgData, 'JPEG', 0, position, imgW, imgH);
+    heightLeft -= pageH;
+    while(heightLeft > 0){
+      position = heightLeft - imgH;
+      pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 0, position, imgW, imgH);
+      heightLeft -= pageH;
+    }
+    pdf.save(exportFilenameBase()+'.pdf');
+  }catch(e){
+    console.error(e);
+    alert('تعذّر تصدير PDF: ' + e.message);
+  }finally{
+    $('#btnExportPdf').disabled = false;
+    $('#btnExportPdf').textContent = '📄 تصدير PDF';
+  }
+};
+$('#btnExportExcel').onclick = () => {
+  if(!responses.length) return;
+  if(!window.XLSX){ alert('تعذّر تحميل مكتبة Excel — تأكد من اتصالك بالإنترنت وأعد المحاولة.'); return; }
+  const rows = responses.map((r,i)=>({
+    '#': i+1,
+    'الاسم': r.persona.name,
+    'المجال': r.persona.domain,
+    'الموقف': stanceLabel(r.stance),
+    'الإجابة': r.answer,
+    'السبب': r.reason || ''
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{wch:5},{wch:18},{wch:16},{wch:12},{wch:60},{wch:50}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'الردود');
+
+  const summaryRows = [
+    {'البيان':'السؤال/المهمة', 'القيمة': currentQuestionText()},
+    {'البيان':'عدد الردود', 'القيمة': responses.length},
+    {'البيان':'موافق', 'القيمة': counts.agree},
+    {'البيان':'غير موافق', 'القيمة': counts.disagree},
+    {'البيان':'محايد', 'القيمة': counts.neutral},
+    {'البيان':'تاريخ التصدير', 'القيمة': new Date().toLocaleString('ar-EG')}
+  ];
+  const ws2 = XLSX.utils.json_to_sheet(summaryRows, {skipHeader:true});
+  ws2['!cols'] = [{wch:20},{wch:50}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'الملخص');
+
+  XLSX.writeFile(wb, exportFilenameBase()+'.xlsx');
+};
+
+
+/* ===================== ask button wiring ===================== */
+$('#askBtn').onclick = async ()=>{
+  const text = $('#question').value.trim();
+  if(!text) return;
+  if(!settings.orKey){ alert('من فضلك أدخل مفتاح OpenRouter API من الإعدادات أولاً.'); $('#openSettings').click(); return; }
+  if(settings.searchEnabled && !settings.tavilyKey){ alert('فعّلت البحث الذكي لكن لم تُدخل مفتاح Tavily — أكمله من الإعدادات أو عطّل البحث.'); }
+
+  cancelled = false;
+  $('#askBtn').disabled = true;
+  $('#cancelBtn').style.display = '';
+
+  if(text.startsWith('#')){
+    await askHashtag(text.slice(1).trim());
+  } else {
+    await askNormal(text);
+  }
+};
+$('#cancelBtn').onclick = ()=>{ cancelled = true; };
+
+$('#btnRetryFailed').onclick = async () => {
+  if(!lastFailedPersonas.length || !lastFailedContext) return;
+  const toRetry = lastFailedPersonas;
+  lastFailedPersonas = [];
+  hideErrorBanner();
+  $('#btnRetryFailed').disabled = true;
+  $('#btnRetryFailed').textContent = '⏳ جارٍ إعادة المحاولة…';
+
+  const ctx = lastFailedContext;
+  let doneCount = 0, errorCount = 0, firstError = null;
+  setProgress(0, toRetry.length, `إعادة محاولة ${toRetry.length} عضوًا فشلوا سابقًا…`);
+
+  await runPool(toRetry, async (persona)=>{
+    setSeat(persona.id,'thinking');
+    try{
+      let raw;
+      if(ctx.type==='normal'){
+        raw = await callEngine(persona.systemPrompt + (ctx.searchCtx||''), ctx.question, { temperature: persona.temp });
+      } else {
+        const subIdx = persona.id % ctx.subtasks.length;
+        const sub = ctx.subtasks[subIdx];
+        raw = await callEngine(
+          persona.systemPrompt + `\n\nأنت الآن عضو في فريق عمل ضمن مجلس يعمل معًا على مهمة جماعية واحدة كبرى:\n"${ctx.task}"\nأنت مكلَّف تحديدًا بهذا الجزء الفرعي فقط:\n"${sub}"\nقدّم مساهمتك في هذا الجزء من منظور تخصصك وشخصيتك، بإيجاز ووضوح. أجب حصرًا بصيغة JSON: {"contribution":"..."}`,
+          ctx.task, { temperature: persona.temp, maxTokens: 220 }
+        );
+      }
+      const parsed = parseJSONLoose(raw);
+      if(ctx.type==='normal'){
+        addResponseCard(persona, parsed);
+        setSeat(persona.id, parsed && parsed.stance==='agree' ? 'agree' : parsed && parsed.stance==='disagree' ? 'disagree' : 'neutral-done');
+      } else {
+        const contribution = (parsed && parsed.contribution) ? parsed.contribution : raw.slice(0,400);
+        const subIdx = persona.id % ctx.subtasks.length;
+        if(ctx.groups) ctx.groups[subIdx].push({persona, contribution});
+        addResponseCard(persona, { answer: contribution, reason: 'مساهمة في: '+ctx.subtasks[subIdx], stance:'neutral' });
+        setSeat(persona.id,'neutral-done');
+      }
+    }catch(e){
+      errorCount++;
+      if(!firstError) firstError = e;
+      setSeat(persona.id,'err');
+      lastFailedPersonas.push(persona);
+    }
+  }, settings.concurrency, (done,total)=>{ doneCount=done; setProgress(done,total,'إعادة المحاولة جارية…'); }, Math.max(settings.requestDelay,5)*1000);
+
+  $('#btnRetryFailed').disabled = false;
+  $('#btnRetryFailed').textContent = '🔁 إعادة محاولة الأعضاء الفاشلين';
+
+  if(errorCount>0){
+    setProgress(doneCount, toRetry.length, `انتهت إعادة المحاولة — لا يزال ${errorCount} عضوًا يفشلون`);
+    showErrorBanner(`لا يزال ${errorCount} عضوًا يفشلون بعد إعادة المحاولة. سبب آخر خطأ:\n${firstError.message}\n\nلو السبب rate limit يومي (per-day) فلازم تستنى لحد ما يتجدد، أو تستخدم موديل تاني.`, true);
+  } else {
+    setProgress(doneCount, toRetry.length, 'تمت إعادة محاولة كل الأعضاء الفاشلين بنجاح ✓');
+  }
+
+  // update the active saved session with newly recovered responses
+  if(ctx.type==='normal' && responses.length){
+    saveSession({
+      type:'normal', question: ctx.question,
+      responses: responses.map(r=>({personaId:r.persona.id, answer:r.answer, reason:r.reason, stance:r.stance})),
+      counts: {...counts}, activeCount: PERSONAS.slice(0, settings.activeCount).length, ts: Date.now()
+    });
+  }
+};
+
+</script>
+</body>
+</html>
